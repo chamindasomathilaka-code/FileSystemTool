@@ -1,0 +1,15 @@
+# Binaries / build output
+bin/
+obj/
+publish/
+installer/Output/
+
+# User-specific / generated
+*.user
+*.suo
+.vs/
+*.log
+
+# Temporary helper scripts
+create_icon_png.ps1
+run_check.ps1
