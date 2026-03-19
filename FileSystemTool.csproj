@@ -12,9 +12,8 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <Content Include="icon.png">
-      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
-    </Content>
+    <!-- Embed icon as a compiled resource so it works in single-file publish -->
+    <Resource Include="icon.png"/>
   </ItemGroup>
 
 </Project>

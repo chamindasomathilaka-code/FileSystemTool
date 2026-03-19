@@ -43,9 +43,8 @@ Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{
 Name: "startmenuicon"; Description: "Create a Start Menu shortcut"; GroupDescription: "{cm:AdditionalIcons}"; Flags: checkedonce
 
 [Files]
-; Main executable (self-contained, no .NET runtime required on target machine)
+; Main executable (self-contained — icon and all assets embedded inside)
 Source: "{#SourceDir}\{#AppExeName}"; DestDir: "{app}"; Flags: ignoreversion
-Source: "{#SourceDir}\icon.png";       DestDir: "{app}"; Flags: ignoreversion
 
 [Icons]
 ; Start Menu
