@@ -38,44 +38,44 @@
 
 ### 🔍 Search Tab
 
-| Feature | Details |
-|---|---|
-| **Folder picker** | Browse, type a path, or drag-and-drop a folder |
-| **Keyword search** | Searches inside every file's content |
-| **Case-sensitive** toggle | Optional exact-case matching |
-| **Whole-word** toggle | Only matches on full word boundaries |
-| **File type filters** | Comma-separated glob patterns: `*.cs,*.txt,*.xml`; use `*.*` for all files |
-| **Live results** | Matches stream in as files are scanned — no waiting for the scan to finish |
-| **Cancel** | Abort a long scan at any time |
-| **Reveal / Open** | Right-click or double-click any result to reveal it in Explorer or open in default app |
+| Feature                   | Details                                                                                |
+| ------------------------- | -------------------------------------------------------------------------------------- |
+| **Folder picker**         | Browse, type a path, or drag-and-drop a folder                                         |
+| **Keyword search**        | Searches inside every file's content                                                   |
+| **Case-sensitive** toggle | Optional exact-case matching                                                           |
+| **Whole-word** toggle     | Only matches on full word boundaries                                                   |
+| **File type filters**     | Comma-separated glob patterns: `*.cs,*.txt,*.xml`; use `*.*` for all files             |
+| **Live results**          | Matches stream in as files are scanned — no waiting for the scan to finish             |
+| **Cancel**                | Abort a long scan at any time                                                          |
+| **Reveal / Open**         | Right-click or double-click any result to reveal it in Explorer or open in default app |
 
 ### ⚖️ Compare Tab
 
-| Feature | Details |
-|---|---|
-| **Two-folder compare** | Recursively compare all files between two directories |
-| **Color-coded status** | Different 🟡 · Only in Left 🔵 · Only in Right 🩷 · Identical 🟢 |
-| **Horizontal scroll** | Wide result sets scroll horizontally without clipping |
-| **Include Subdirectories** toggle | Optionally limit to top-level only |
-| **Show Identical** toggle | Hide/show matching files |
-| **Sync L→R / R→L** | Bulk copy non-identical files in either direction (never deletes) |
-| **Reveal in Explorer** | Right-click to reveal either the left or right file |
+| Feature                           | Details                                                           |
+| --------------------------------- | ----------------------------------------------------------------- |
+| **Two-folder compare**            | Recursively compare all files between two directories             |
+| **Color-coded status**            | Different 🟡 · Only in Left 🔵 · Only in Right 🩷 · Identical 🟢  |
+| **Horizontal scroll**             | Wide result sets scroll horizontally without clipping             |
+| **Include Subdirectories** toggle | Optionally limit to top-level only                                |
+| **Show Identical** toggle         | Hide/show matching files                                          |
+| **Sync L→R / R→L**                | Bulk copy non-identical files in either direction (never deletes) |
+| **Reveal in Explorer**            | Right-click to reveal either the left or right file               |
 
 ### 📋 Copy Files Tab
 
-| Feature | Details |
-|---|---|
-| **Source & Destination pickers** | Browse, type, or drag-and-drop folders |
-| **File type filter** | Comma-separated glob patterns (e.g. `*.pdf,*.docx`) |
-| **Size filter** | Minimum and maximum file size in KB |
-| **Modified date range** | Copy only files modified within a date window |
-| **Created date range** | Copy only files created within a date window |
-| **Include Subdirectories** toggle | Recurse into sub-folders or stay top-level |
-| **Find Files** | Scans the source and lists all matching files with File Name, Relative Path, Size, Modified, and Created columns |
-| **Per-file checkbox** | Tick or un-tick individual files before copying |
-| **Select All / Deselect All** | Quickly toggle every result at once |
-| **Copy Selected** | Copies chosen files to the destination, preserving relative paths; existing files are overwritten |
-| **Cancel** | Abort a long scan at any time |
+| Feature                           | Details                                                                                                          |
+| --------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| **Source & Destination pickers**  | Browse, type, or drag-and-drop folders                                                                           |
+| **File type filter**              | Comma-separated glob patterns (e.g. `*.pdf,*.docx`)                                                              |
+| **Size filter**                   | Minimum and maximum file size in KB                                                                              |
+| **Modified date range**           | Copy only files modified within a date window                                                                    |
+| **Created date range**            | Copy only files created within a date window                                                                     |
+| **Include Subdirectories** toggle | Recurse into sub-folders or stay top-level                                                                       |
+| **Find Files**                    | Scans the source and lists all matching files with File Name, Relative Path, Size, Modified, and Created columns |
+| **Per-file checkbox**             | Tick or un-tick individual files before copying                                                                  |
+| **Select All / Deselect All**     | Quickly toggle every result at once                                                                              |
+| **Copy Selected**                 | Copies chosen files to the destination, preserving relative paths; existing files are overwritten                |
+| **Cancel**                        | Abort a long scan at any time                                                                                    |
 
 ---
 
@@ -90,14 +90,16 @@
 ### Quick-start by tab
 
 **Search tab**
-1. Click **Browse…** (or drag a folder) next to *Folder*.
-2. Type a keyword in *Search Text*.
-3. Optionally restrict file types (e.g. `*.cs,*.txt`) and toggle *Case Sensitive* / *Whole Word*.
+
+1. Click **Browse…** (or drag a folder) next to _Folder_.
+2. Type a keyword in _Search Text_.
+3. Optionally restrict file types (e.g. `*.cs,*.txt`) and toggle _Case Sensitive_ / _Whole Word_.
 4. Click **Search**. Results stream in live.
 5. Right-click any result to **Reveal in Explorer** or **Open File**, or double-click to jump straight to Explorer.
 
 **Compare tab**
-1. Set *Left Folder* and *Right Folder*.
+
+1. Set _Left Folder_ and _Right Folder_.
 2. Toggle **Include Subdirectories** (on by default) and **Show Identical Files** as needed.
 3. Click **Compare Folders**.
 4. Use the colour legend to understand each row's status.
@@ -105,12 +107,13 @@
 6. Use **Sync L→R** or **Sync R→L** to bulk-copy all differing files in one direction.
 
 **Copy Files tab**
-1. Set *Source Folder* (where to copy **from**) and *Dest Folder* (where to copy **to**).
+
+1. Set _Source Folder_ (where to copy **from**) and _Dest Folder_ (where to copy **to**).
 2. Under **Selection Filters**, narrow down which files you want:
-   - *File Types* — glob patterns such as `*.pdf,*.jpg`; leave as `*.*` for all files.
-   - *Min / Max Size* — enter values in KB; leave blank for no limit.
-   - *Modified* — pick a From/To date; leave blank for any date.
-   - *Created* — same as Modified but based on creation date.
+   - _File Types_ — glob patterns such as `*.pdf,*.jpg`; leave as `*.*` for all files.
+   - _Min / Max Size_ — enter values in KB; leave blank for no limit.
+   - _Modified_ — pick a From/To date; leave blank for any date.
+   - _Created_ — same as Modified but based on creation date.
 3. Click **Find Files**. Matching files appear in the results grid.
 4. Tick or un-tick individual files (or use **Select All** / **Deselect All**).
 5. Click **Copy Selected**. Files are copied to the destination, preserving the original sub-folder structure.
@@ -125,12 +128,12 @@
 
 ### Troubleshooting
 
-| Problem | Solution |
-|---|---|
-| *"Opening files with extension … is not permitted"* | The app only opens a safe set of text/document extensions for security reasons. Use **Reveal in Explorer** to open the file with its associated program instead. |
-| Search returns no results | Make sure the folder path is correct, the keyword is not empty, and the file type pattern matches your files (try `*.*`). |
-| Compare shows nothing | Verify that both folder paths exist and that you haven't filtered out all files with checkbox options. |
-| Copy produces errors | Check that you have write permission to the destination folder. The error list in the summary dialog shows per-file failure reasons. |
+| Problem                                             | Solution                                                                                                                                                         |
+| --------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| _"Opening files with extension … is not permitted"_ | The app only opens a safe set of text/document extensions for security reasons. Use **Reveal in Explorer** to open the file with its associated program instead. |
+| Search returns no results                           | Make sure the folder path is correct, the keyword is not empty, and the file type pattern matches your files (try `*.*`).                                        |
+| Compare shows nothing                               | Verify that both folder paths exist and that you haven't filtered out all files with checkbox options.                                                           |
+| Copy produces errors                                | Check that you have write permission to the destination folder. The error list in the summary dialog shows per-file failure reasons.                             |
 
 ---
 
@@ -167,12 +170,12 @@ Requires [Inno Setup 6](https://jrsoftware.org/isdl.php).
 
 The following OWASP-aligned controls are in place:
 
-| Control | Implementation |
-|---|---|
-| **Argument injection** | `explorer.exe` is launched with `ProcessStartInfo.ArgumentList` (never string-interpolated arguments) |
-| **Path traversal** | Glob patterns are validated to reject any containing path separators; copy destinations are verified to remain inside the target root |
-| **Code execution via Open File** | Only extensions on an explicit allowlist (`.txt`, `.cs`, `.json`, …) can be opened; `.exe`, `.bat`, `.cmd` etc. are blocked |
-| **Concurrent file mutation** | `FilesAreIdentical` tracks read counts from both streams independently and reports "Different" if they diverge |
+| Control                          | Implementation                                                                                                                        |
+| -------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| **Argument injection**           | `explorer.exe` is launched with `ProcessStartInfo.ArgumentList` (never string-interpolated arguments)                                 |
+| **Path traversal**               | Glob patterns are validated to reject any containing path separators; copy destinations are verified to remain inside the target root |
+| **Code execution via Open File** | Only extensions on an explicit allowlist (`.txt`, `.cs`, `.json`, …) can be opened; `.exe`, `.bat`, `.cmd` etc. are blocked           |
+| **Concurrent file mutation**     | `FilesAreIdentical` tracks read counts from both streams independently and reports "Different" if they diverge                        |
 
 ---
 
@@ -180,12 +183,12 @@ The following OWASP-aligned controls are in place:
 
 File System Tool is free and open-source. If it saves you time, consider supporting its development:
 
-| Platform | Link |
-|---|---|
-| ☕ **Buy Me a Coffee** | [buymeacoffee.com/](https://buymeacoffee.com/) ← _add your username_ |
-| 🍵 **Ko-fi** | [ko-fi.com/](https://ko-fi.com/) ← _add your username_ |
+| Platform               | Link                                                                                                 |
+| ---------------------- | ---------------------------------------------------------------------------------------------------- |
+| ☕ **Buy Me a Coffee** | [buymeacoffee.com/](https://buymeacoffee.com/) ← _add your username_                                 |
+| 🍵 **Ko-fi**           | [ko-fi.com/](https://ko-fi.com/) ← _add your username_                                               |
 | 💖 **GitHub Sponsors** | [github.com/sponsors/chamindasomathilaka-code](https://github.com/sponsors/chamindasomathilaka-code) |
-| 💸 **PayPal** | [paypal.me/](https://paypal.me/) ← _add your PayPal.Me link_ |
+| 💸 **PayPal**          | [paypal.me/](https://paypal.me/) ← _add your PayPal.Me link_                                         |
 
 > To set up these platforms: create an account on the service of your choice, then replace the placeholder links above with your personal donation URL.
 
