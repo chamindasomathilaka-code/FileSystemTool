@@ -11,17 +11,24 @@ namespace FileSystemTool;
 
 public partial class MainWindow : Window
 {
-    private readonly ObservableCollection<SearchResult> _searchResults = new();
-    private readonly ObservableCollection<CompareResult> _compareResults = new();
+    private readonly ObservableCollection<SearchResult>  _searchResults  = new();
+    private readonly ObservableCollection<CompareResult>  _compareResults = new();
+    private readonly ObservableCollection<CopyFileItem>   _copyItems      = new();
 
     private CancellationTokenSource? _searchCts;
     private CancellationTokenSource? _compareCts;
+    private CancellationTokenSource? _findCts;
+
+    // Last successfully compared folders (used by sync operations)
+    private string _lastLeftFolder  = string.Empty;
+    private string _lastRightFolder = string.Empty;
 
     public MainWindow()
     {
         InitializeComponent();
-        SearchResultsGrid.ItemsSource = _searchResults;
+        SearchResultsGrid.ItemsSource  = _searchResults;
         CompareResultsGrid.ItemsSource = _compareResults;
+        CopyFilesGrid.ItemsSource      = _copyItems;
     }
 
     // =========================================================
@@ -374,6 +381,9 @@ public partial class MainWindow : Window
             foreach (var r in results)
                 _compareResults.Add(r);
 
+            _lastLeftFolder  = leftFolder;
+            _lastRightFolder = rightFolder;
+
             var diff     = results.Count(r => r.Status == "Different");
             var onlyLeft = results.Count(r => r.Status == "Only in Left");
             var onlyRight= results.Count(r => r.Status == "Only in Right");
@@ -385,6 +395,8 @@ public partial class MainWindow : Window
                 $"Only in Left: {onlyLeft}   |   " +
                 $"Only in Right: {onlyRight}" +
                 (showIdentical ? $"   |   Identical: {identical}" : string.Empty);
+
+            SetSyncButtonsEnabled(results.Count > 0);
         }
         catch (OperationCanceledException)
         {
@@ -428,42 +440,80 @@ public partial class MainWindow : Window
             bool inLeft  = leftMap.ContainsKey(key);
             bool inRight = rightMap.ContainsKey(key);
 
+            var leftInfo  = inLeft  ? new FileInfo(leftMap[key])  : null;
+            var rightInfo = inRight ? new FileInfo(rightMap[key]) : null;
+
+            var result = new CompareResult
+            {
+                RelativePath  = key,
+                LeftPath      = inLeft  ? leftMap[key]  : string.Empty,
+                RightPath     = inRight ? rightMap[key] : string.Empty,
+                LeftModified  = leftInfo?.LastWriteTime,
+                RightModified = rightInfo?.LastWriteTime,
+                LeftSize      = leftInfo?.Length  ?? -1,
+                RightSize     = rightInfo?.Length ?? -1,
+            };
+
             if (inLeft && inRight)
             {
                 bool identical = FilesAreIdentical(leftMap[key], rightMap[key]);
                 if (identical && !showIdentical) continue;
 
-                results.Add(new CompareResult
-                {
-                    RelativePath = key,
-                    Status    = identical ? "Identical" : "Different",
-                    LeftPath  = leftMap[key],
-                    RightPath = rightMap[key]
-                });
+                result.Status = identical ? "Identical" : "Different";
+
+                result.NewerSide = leftInfo!.LastWriteTime > rightInfo!.LastWriteTime ? "← Left"
+                                 : rightInfo.LastWriteTime > leftInfo.LastWriteTime   ? "Right →"
+                                 : "Same";
             }
             else if (inLeft)
             {
-                results.Add(new CompareResult
-                {
-                    RelativePath = key,
-                    Status    = "Only in Left",
-                    LeftPath  = leftMap[key],
-                    RightPath = string.Empty
-                });
+                result.Status = "Only in Left";
             }
             else
             {
-                results.Add(new CompareResult
-                {
-                    RelativePath = key,
-                    Status    = "Only in Right",
-                    LeftPath  = string.Empty,
-                    RightPath = rightMap[key]
-                });
+                result.Status = "Only in Right";
             }
+
+            result.TooltipText = BuildTooltip(result);
+            results.Add(result);
         }
 
         return results;
+    }
+
+    private static string BuildTooltip(CompareResult r)
+    {
+        static string FmtSize(long bytes) =>
+            bytes < 0          ? "N/A" :
+            bytes < 1024       ? $"{bytes} B" :
+            bytes < 1_048_576  ? $"{bytes / 1024.0:F1} KB" :
+                                 $"{bytes / 1_048_576.0:F2} MB";
+
+        static string FmtDate(DateTime? dt) =>
+            dt.HasValue ? dt.Value.ToString("yyyy-MM-dd  HH:mm:ss") : "N/A";
+
+        return r.Status switch
+        {
+            "Only in Left"  =>
+                $"Only in Left\nSize: {FmtSize(r.LeftSize)}\nModified: {FmtDate(r.LeftModified)}",
+
+            "Only in Right" =>
+                $"Only in Right\nSize: {FmtSize(r.RightSize)}\nModified: {FmtDate(r.RightModified)}",
+
+            "Identical"     =>
+                $"Identical — contents match\n" +
+                $"Size: {FmtSize(r.LeftSize)}\n" +
+                $"Left Modified:   {FmtDate(r.LeftModified)}\n" +
+                $"Right Modified:  {FmtDate(r.RightModified)}",
+
+            "Different"     =>
+                $"Different\n" +
+                $"Left:   Size = {FmtSize(r.LeftSize)},  Modified = {FmtDate(r.LeftModified)}\n" +
+                $"Right:  Size = {FmtSize(r.RightSize)},  Modified = {FmtDate(r.RightModified)}\n" +
+                $"Newer side: {(r.NewerSide == "← Left" ? "Left" : r.NewerSide == "Right →" ? "Right" : "Same / tied")}",
+
+            _ => string.Empty
+        };
     }
 
     private void CancelCompare_Click(object sender, RoutedEventArgs e) => _compareCts?.Cancel();
@@ -504,6 +554,169 @@ public partial class MainWindow : Window
         CompareButton.IsEnabled = !busy;
         CancelCompareButton.IsEnabled = busy;
         CompareProgress.Visibility = busy ? Visibility.Visible : Visibility.Collapsed;
+        if (busy) SetSyncButtonsEnabled(false);
+    }
+
+    private void SetSyncButtonsEnabled(bool enabled)
+    {
+        SyncLeftToRightButton.IsEnabled  = enabled;
+        SyncRightToLeftButton.IsEnabled  = enabled;
+    }
+
+    // -------------------------------------------------------------------------
+    // SYNC — bulk copy (never deletes)
+    // -------------------------------------------------------------------------
+
+    private async void SyncLeftToRight_Click(object sender, RoutedEventArgs e)
+        => await RunSync(sourceIsLeft: true);
+
+    private async void SyncRightToLeft_Click(object sender, RoutedEventArgs e)
+        => await RunSync(sourceIsLeft: false);
+
+    private async Task RunSync(bool sourceIsLeft)
+    {
+        var srcFolder  = sourceIsLeft ? _lastLeftFolder  : _lastRightFolder;
+        var destFolder = sourceIsLeft ? _lastRightFolder : _lastLeftFolder;
+        var direction  = sourceIsLeft ? "Left → Right" : "Right → Left";
+        var srcStatus  = sourceIsLeft ? "Only in Left"  : "Only in Right";
+
+        if (string.IsNullOrEmpty(srcFolder) || string.IsNullOrEmpty(destFolder))
+        {
+            MessageBox.Show("Please run a comparison first.",
+                            "No Comparison", MessageBoxButton.OK, MessageBoxImage.Information);
+            return;
+        }
+
+        var toSync = _compareResults
+            .Where(r => r.Status == srcStatus || r.Status == "Different")
+            .ToList();
+
+        if (toSync.Count == 0)
+        {
+            MessageBox.Show($"Nothing to sync — no files qualify for {direction}.",
+                            "Nothing to Sync", MessageBoxButton.OK, MessageBoxImage.Information);
+            return;
+        }
+
+        var msg = $"Sync  {direction}\n\n" +
+                  $"This will copy {toSync.Count} file(s), overwriting any that already exist.\n" +
+                  $"No files will be deleted.\n\n" +
+                  $"Source:      {srcFolder}\n" +
+                  $"Destination: {destFolder}\n\nProceed?";
+
+        if (MessageBox.Show(msg, $"Confirm Sync {direction}",
+                            MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes)
+            return;
+
+        int done = 0, failed = 0;
+        var errors = new List<string>();
+
+        await Task.Run(() =>
+        {
+            foreach (var item in toSync)
+            {
+                var srcFile = sourceIsLeft ? item.LeftPath : item.RightPath;
+                if (string.IsNullOrEmpty(srcFile) || !File.Exists(srcFile))
+                {
+                    failed++;
+                    errors.Add($"{item.RelativePath}: source file missing");
+                    continue;
+                }
+
+                try
+                {
+                    // Path-traversal guard: ensure resolved destination stays inside destFolder
+                    var destFile = Path.GetFullPath(Path.Combine(destFolder, item.RelativePath));
+                    var rootGuard = Path.GetFullPath(destFolder);
+                    if (!destFile.StartsWith(rootGuard + Path.DirectorySeparatorChar,
+                                              StringComparison.OrdinalIgnoreCase))
+                    {
+                        failed++;
+                        errors.Add($"{item.RelativePath}: path rejected (traversal risk)");
+                        continue;
+                    }
+
+                    Directory.CreateDirectory(Path.GetDirectoryName(destFile)!);
+                    File.Copy(srcFile, destFile, overwrite: true);
+                    done++;
+                }
+                catch (Exception ex)
+                {
+                    failed++;
+                    errors.Add($"{item.RelativePath}: {ex.Message}");
+                }
+            }
+        });
+
+        var summary = $"Sync {direction} complete.\n{done} file(s) copied" +
+                      (failed > 0 ? $", {failed} failed." : ".");
+        if (errors.Count > 0)
+            summary += "\n\nErrors:\n" + string.Join("\n", errors.Take(10));
+
+        MessageBox.Show(summary, $"Sync {direction}",
+                        MessageBoxButton.OK,
+                        failed > 0 ? MessageBoxImage.Warning : MessageBoxImage.Information);
+
+        if (done > 0)
+            Compare_Click(this, new RoutedEventArgs()); // refresh results
+    }
+
+    // -------------------------------------------------------------------------
+    // SYNC — single selected row (context menu)
+    // -------------------------------------------------------------------------
+
+    private void CopyToRight_Click(object sender, RoutedEventArgs e)
+        => CopySingleItem(sourceIsLeft: true);
+
+    private void CopyToLeft_Click(object sender, RoutedEventArgs e)
+        => CopySingleItem(sourceIsLeft: false);
+
+    private void CopySingleItem(bool sourceIsLeft)
+    {
+        if (CompareResultsGrid.SelectedItem is not CompareResult r) return;
+
+        var srcFile    = sourceIsLeft ? r.LeftPath  : r.RightPath;
+        var destFolder = sourceIsLeft ? _lastRightFolder : _lastLeftFolder;
+        var direction  = sourceIsLeft ? "Left → Right" : "Right → Left";
+
+        if (string.IsNullOrEmpty(srcFile) || !File.Exists(srcFile))
+        {
+            MessageBox.Show($"Source file does not exist on the {(sourceIsLeft ? "left" : "right")} side.",
+                            "Copy Failed", MessageBoxButton.OK, MessageBoxImage.Warning);
+            return;
+        }
+        if (string.IsNullOrEmpty(destFolder))
+        {
+            MessageBox.Show("Run a comparison first to establish the folder paths.",
+                            "Copy Failed", MessageBoxButton.OK, MessageBoxImage.Warning);
+            return;
+        }
+
+        try
+        {
+            var destFile  = Path.GetFullPath(Path.Combine(destFolder, r.RelativePath));
+            var rootGuard = Path.GetFullPath(destFolder);
+            if (!destFile.StartsWith(rootGuard + Path.DirectorySeparatorChar,
+                                      StringComparison.OrdinalIgnoreCase))
+            {
+                MessageBox.Show("Copy rejected: path traversal risk detected.",
+                                "Security", MessageBoxButton.OK, MessageBoxImage.Error);
+                return;
+            }
+
+            Directory.CreateDirectory(Path.GetDirectoryName(destFile)!);
+            File.Copy(srcFile, destFile, overwrite: true);
+
+            MessageBox.Show($"Copied ({direction}):\n{r.RelativePath}",
+                            "Copied", MessageBoxButton.OK, MessageBoxImage.Information);
+
+            Compare_Click(this, new RoutedEventArgs()); // refresh
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show($"Copy failed: {ex.Message}",
+                            "Error", MessageBoxButton.OK, MessageBoxImage.Error);
+        }
     }
 
     // =========================================================
@@ -585,5 +798,261 @@ public partial class MainWindow : Window
                 if (buf1[i] != buf2[i]) return false;
         }
         return true;
+    }
+
+    // =========================================================
+    //  COPY FILES TAB
+    // =========================================================
+
+    private void BrowseCopySource_Click(object sender, RoutedEventArgs e)
+    {
+        var dialog = new OpenFolderDialog();
+        if (dialog.ShowDialog() == true)
+            CopySourcePath.Text = dialog.FolderName;
+    }
+
+    private void BrowseCopyDest_Click(object sender, RoutedEventArgs e)
+    {
+        var dialog = new OpenFolderDialog();
+        if (dialog.ShowDialog() == true)
+            CopyDestPath.Text = dialog.FolderName;
+    }
+
+    private void CopySourcePath_Drop(object sender, DragEventArgs e)
+    {
+        var folder = ExtractFolderFromDrop(e);
+        if (folder != null) CopySourcePath.Text = folder;
+    }
+
+    private void CopyDestPath_Drop(object sender, DragEventArgs e)
+    {
+        var folder = ExtractFolderFromDrop(e);
+        if (folder != null) CopyDestPath.Text = folder;
+    }
+
+    private async void FindCopyFiles_Click(object sender, RoutedEventArgs e)
+    {
+        var sourceFolder = CopySourcePath.Text.Trim();
+        if (string.IsNullOrWhiteSpace(sourceFolder) || !Directory.Exists(sourceFolder))
+        {
+            MessageBox.Show("Please select a valid source folder.",
+                            "Missing Source", MessageBoxButton.OK, MessageBoxImage.Warning);
+            return;
+        }
+
+        _findCts?.Cancel();
+        _findCts = new CancellationTokenSource();
+        var token = _findCts.Token;
+
+        _copyItems.Clear();
+        SetFindUiBusy(true);
+        CopyStatusText.Text = "Searching…";
+        FindLiveCount.Text  = string.Empty;
+
+        var extensions   = CopyFileTypesBox.Text.Trim();
+        var searchOption = CopySubdirsCheck.IsChecked == true
+            ? SearchOption.AllDirectories
+            : SearchOption.TopDirectoryOnly;
+
+        long? minSizeBytes = null;
+        long? maxSizeBytes = null;
+        if (long.TryParse(CopyMinSizeBox.Text.Trim(), out long minKb) && minKb >= 0)
+            minSizeBytes = minKb * 1024L;
+        if (long.TryParse(CopyMaxSizeBox.Text.Trim(), out long maxKb) && maxKb >= 0)
+            maxSizeBytes = maxKb * 1024L;
+
+        DateTime? modifiedFrom = CopyModifiedFrom.SelectedDate;
+        DateTime? modifiedTo   = CopyModifiedTo.SelectedDate?.AddDays(1).AddTicks(-1);
+        DateTime? createdFrom  = CopyCreatedFrom.SelectedDate;
+        DateTime? createdTo    = CopyCreatedTo.SelectedDate?.AddDays(1).AddTicks(-1);
+
+        int found = 0;
+        var progress = new Progress<CopyFileItem>(item =>
+        {
+            _copyItems.Add(item);
+            found++;
+            FindLiveCount.Text = $"{found} file(s) found…";
+            CopyFilesButton.IsEnabled = true;
+        });
+
+        try
+        {
+            await Task.Run(() => FindFilesCore(
+                sourceFolder, extensions, searchOption,
+                minSizeBytes, maxSizeBytes,
+                modifiedFrom, modifiedTo,
+                createdFrom,  createdTo,
+                token, progress), token);
+
+            CopyStatusText.Text = found == 0
+                ? "No files matched the criteria."
+                : $"{found} file(s) found — tick the files you want to copy, then click Copy Selected.";
+        }
+        catch (OperationCanceledException)
+        {
+            CopyStatusText.Text = $"Search cancelled — {found} file(s) found so far.";
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show($"Find error:\n{ex.Message}", "Error",
+                            MessageBoxButton.OK, MessageBoxImage.Error);
+            CopyStatusText.Text = "Search failed.";
+        }
+        finally
+        {
+            SetFindUiBusy(false);
+            CopyFilesButton.IsEnabled = _copyItems.Count > 0;
+        }
+    }
+
+    private static void FindFilesCore(
+        string folder, string extensions, SearchOption searchOption,
+        long? minSizeBytes, long? maxSizeBytes,
+        DateTime? modifiedFrom, DateTime? modifiedTo,
+        DateTime? createdFrom,  DateTime? createdTo,
+        CancellationToken token, IProgress<CopyFileItem> progress)
+    {
+        foreach (var file in GetFilePaths(folder, extensions, searchOption))
+        {
+            token.ThrowIfCancellationRequested();
+            FileInfo info;
+            try { info = new FileInfo(file); }
+            catch { continue; }
+
+            if (minSizeBytes.HasValue && info.Length < minSizeBytes.Value) continue;
+            if (maxSizeBytes.HasValue && info.Length > maxSizeBytes.Value) continue;
+            if (modifiedFrom.HasValue && info.LastWriteTime < modifiedFrom.Value) continue;
+            if (modifiedTo.HasValue   && info.LastWriteTime > modifiedTo.Value)   continue;
+            if (createdFrom.HasValue  && info.CreationTime  < createdFrom.Value)  continue;
+            if (createdTo.HasValue    && info.CreationTime  > createdTo.Value)    continue;
+
+            progress.Report(new CopyFileItem
+            {
+                FilePath     = file,
+                FileName     = info.Name,
+                RelativePath = Path.GetRelativePath(folder, file),
+                Size         = info.Length,
+                Modified     = info.LastWriteTime,
+                Created      = info.CreationTime,
+                IsSelected   = true
+            });
+        }
+    }
+
+    private void CancelFind_Click(object sender, RoutedEventArgs e) => _findCts?.Cancel();
+
+    private void ClearCopyResults_Click(object sender, RoutedEventArgs e)
+    {
+        _copyItems.Clear();
+        CopyStatusText.Text = "Results cleared.";
+        FindLiveCount.Text  = string.Empty;
+        CopyFilesButton.IsEnabled = false;
+    }
+
+    private void CopySelectAll_Click(object sender, RoutedEventArgs e)
+    {
+        foreach (var item in _copyItems) item.IsSelected = true;
+    }
+
+    private void CopyDeselectAll_Click(object sender, RoutedEventArgs e)
+    {
+        foreach (var item in _copyItems) item.IsSelected = false;
+    }
+
+    private async void CopyFiles_Click(object sender, RoutedEventArgs e)
+    {
+        var destFolder = CopyDestPath.Text.Trim();
+        if (string.IsNullOrWhiteSpace(destFolder))
+        {
+            MessageBox.Show("Please select a destination folder.",
+                            "Missing Destination", MessageBoxButton.OK, MessageBoxImage.Warning);
+            return;
+        }
+
+        var selected = _copyItems.Where(i => i.IsSelected).ToList();
+        if (selected.Count == 0)
+        {
+            MessageBox.Show("No files are selected for copying.",
+                            "Nothing Selected", MessageBoxButton.OK, MessageBoxImage.Information);
+            return;
+        }
+
+        var destFull = Path.GetFullPath(destFolder);
+        var confirm  = $"Copy {selected.Count} file(s) to:\n{destFull}\n\n" +
+                       $"Existing files will be overwritten. No files will be deleted.\n\nProceed?";
+        if (MessageBox.Show(confirm, "Confirm Copy",
+                            MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes)
+            return;
+
+        try { Directory.CreateDirectory(destFull); }
+        catch (Exception ex)
+        {
+            MessageBox.Show($"Cannot create destination folder:\n{ex.Message}",
+                            "Error", MessageBoxButton.OK, MessageBoxImage.Error);
+            return;
+        }
+
+        int done = 0, failed = 0;
+        var errors = new List<string>();
+        CopyFilesButton.IsEnabled = false;
+        CopyStatusText.Text = "Copying…";
+
+        await Task.Run(() =>
+        {
+            foreach (var item in selected)
+            {
+                if (!File.Exists(item.FilePath))
+                {
+                    failed++;
+                    errors.Add($"{item.RelativePath}: source file missing");
+                    continue;
+                }
+
+                try
+                {
+                    // Path-traversal guard: resolved dest must remain inside destFull
+                    var destFile  = Path.GetFullPath(Path.Combine(destFull, item.RelativePath));
+                    var rootGuard = destFull.TrimEnd(Path.DirectorySeparatorChar,
+                                                     Path.AltDirectorySeparatorChar)
+                                           + Path.DirectorySeparatorChar;
+                    if (!destFile.StartsWith(rootGuard, StringComparison.OrdinalIgnoreCase))
+                    {
+                        failed++;
+                        errors.Add($"{item.RelativePath}: path rejected (traversal risk)");
+                        continue;
+                    }
+
+                    Directory.CreateDirectory(Path.GetDirectoryName(destFile)!);
+                    File.Copy(item.FilePath, destFile, overwrite: true);
+                    done++;
+                }
+                catch (Exception ex)
+                {
+                    failed++;
+                    errors.Add($"{item.RelativePath}: {ex.Message}");
+                }
+            }
+        });
+
+        var summary = $"Copy complete.\n{done} file(s) copied" +
+                      (failed > 0 ? $", {failed} failed." : ".");
+        if (errors.Count > 0)
+            summary += "\n\nErrors:\n" + string.Join("\n", errors.Take(10));
+
+        MessageBox.Show(summary, "Copy Complete",
+                        MessageBoxButton.OK,
+                        failed > 0 ? MessageBoxImage.Warning : MessageBoxImage.Information);
+
+        CopyStatusText.Text = $"Done — {done} file(s) copied" +
+                              (failed > 0 ? $", {failed} failed." : ".");
+        CopyFilesButton.IsEnabled = _copyItems.Any(i => i.IsSelected);
+    }
+
+    private void SetFindUiBusy(bool busy)
+    {
+        FindCopyFilesButton.IsEnabled = !busy;
+        CancelFindButton.IsEnabled    = busy;
+        FindProgress.Visibility       = busy ? Visibility.Visible : Visibility.Collapsed;
+        if (busy) CopyFilesButton.IsEnabled = false;
     }
 }
