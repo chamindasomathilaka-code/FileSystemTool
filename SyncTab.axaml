@@ -1,0 +1,71 @@
+<UserControl x:Class="FileSystemTool.SyncTab"
+             xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <Grid Margin="14" RowDefinitions="Auto,Auto,Auto,Auto,Auto,3*,Auto,2*">
+
+        <!-- New pair -->
+        <Grid Grid.Row="0" Margin="0,4" ColumnDefinitions="Auto,*,Auto">
+            <TextBlock Classes="label" Width="130" Text="This computer:"/>
+            <TextBox x:Name="LocalPathBox" Grid.Column="1"
+                     Watermark="Folder on this computer"
+                     ToolTip.Tip="You can also drag-and-drop a folder here"/>
+            <Button Grid.Column="2" Content="Browse…" Classes="browse" Click="BrowseLocal_Click"/>
+        </Grid>
+        <Grid Grid.Row="1" Margin="0,4" ColumnDefinitions="Auto,*,Auto">
+            <TextBlock Classes="label" Width="130" Text="Other computer:"/>
+            <TextBox x:Name="RemotePathBox" Grid.Column="1"
+                     ToolTip.Tip="A shared folder on the other computer. A network address reconnects by itself; a browsed folder only works while it is connected."/>
+            <Button Grid.Column="2" Content="Browse…" Classes="browse" Click="BrowseRemote_Click"/>
+        </Grid>
+        <Grid Grid.Row="2" Margin="0,4" ColumnDefinitions="Auto,*,Auto,80,Auto">
+            <TextBlock Classes="label" Width="130" Text="Skip files:"/>
+            <TextBox x:Name="ExcludeBox" Grid.Column="1" Watermark="Optional, e.g.  *.tmp, node_modules"
+                     ToolTip.Tip="Comma-separated file or folder names; * matches anything"/>
+            <TextBlock Grid.Column="2" Text="Check every" VerticalAlignment="Center" Margin="16,0,8,0"
+                       FontWeight="SemiBold" Foreground="#334155"/>
+            <TextBox x:Name="IntervalBox" Grid.Column="3" Text="60"/>
+            <TextBlock Grid.Column="4" Text="seconds" VerticalAlignment="Center" Margin="6,0,0,0" Foreground="#64748B"/>
+        </Grid>
+        <StackPanel Grid.Row="3" Orientation="Horizontal" Margin="0,8,0,8">
+            <Button Content="Start Syncing" Classes="primary" Background="#16A34A" Click="Add_Click"/>
+            <TextBlock VerticalAlignment="Center" Margin="12,0,0,0" Foreground="#64748B" FontSize="11"
+                       Text="Set this up on one computer only — it keeps both sides in sync."/>
+        </StackPanel>
+
+        <!-- Pairs -->
+        <Grid Grid.Row="4" Margin="0,4,0,6" ColumnDefinitions="Auto,Auto,Auto,*,Auto">
+            <Button x:Name="SyncNowButton" Content="Sync Now" Classes="secondary" Background="#2563EB"
+                    IsEnabled="False" Click="SyncNow_Click"/>
+            <Button x:Name="PauseButton" Grid.Column="1" Content="Pause" Classes="secondary" Margin="8,0,0,0"
+                    IsEnabled="False" Click="Pause_Click"/>
+            <Button x:Name="DeletedButton" Grid.Column="2" Content="Show Deleted Files" Classes="secondary" Margin="8,0,0,0"
+                    IsEnabled="False" Click="ShowDeleted_Click"
+                    ToolTip.Tip="Files on this computer that were removed because they were deleted on the other one. Kept for 30 days."/>
+            <Button x:Name="RemoveButton" Grid.Column="4" Content="Stop Syncing" Classes="secondary" Background="#DC2626"
+                    IsEnabled="False" Click="Remove_Click"/>
+        </Grid>
+        <DataGrid x:Name="PairsGrid" Grid.Row="5"
+                  AutoGenerateColumns="False" IsReadOnly="True" CanUserResizeColumns="True"
+                  GridLinesVisibility="Horizontal" HeadersVisibility="Column" SelectionMode="Single"
+                  BorderBrush="#E2E8F0" BorderThickness="1"
+                  SelectionChanged="PairsGrid_SelectionChanged">
+            <DataGrid.Columns>
+                <DataGridTextColumn Header="This Computer" Binding="{Binding LocalPath}" Width="3*"/>
+                <DataGridTextColumn Header="Other Computer" Binding="{Binding RemotePath}" Width="3*"/>
+                <DataGridTextColumn Header="Status" Binding="{Binding StatusDisplay}" Width="3*" FontWeight="SemiBold"/>
+                <DataGridTextColumn Header="Last Synced" Binding="{Binding LastSyncedDisplay}" Width="150"/>
+            </DataGrid.Columns>
+        </DataGrid>
+
+        <!-- Log -->
+        <TextBlock Grid.Row="6" Text="Activity" FontWeight="SemiBold" FontSize="12" Foreground="#334155" Margin="0,8,0,4"/>
+        <ListBox x:Name="LogList" Grid.Row="7" FontSize="11" BorderBrush="#E2E8F0" BorderThickness="1">
+            <ListBox.Styles>
+                <Style Selector="ListBoxItem">
+                    <Setter Property="Padding" Value="8,2"/>
+                    <Setter Property="MinHeight" Value="0"/>
+                </Style>
+            </ListBox.Styles>
+        </ListBox>
+    </Grid>
+</UserControl>

@@ -1,111 +1,106 @@
 <Window x:Class="FileSystemTool.MainWindow"
-        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:local="clr-namespace:FileSystemTool"
+        xmlns:svc="clr-namespace:FileSystemTool.Services"
         Title="File System Tool"
-        Icon="pack://application:,,,/icon.png"
+        Icon="avares://FileSystemTool/icon.png"
         Height="720" Width="1100"
         MinHeight="520" MinWidth="750"
         WindowStartupLocation="CenterScreen">
 
-    <Window.Resources>
-
-        <!-- Rounded button template -->
-        <ControlTemplate x:Key="RoundedButtonTemplate" TargetType="Button">
-            <Border x:Name="border"
-                    Background="{TemplateBinding Background}"
-                    BorderBrush="{TemplateBinding BorderBrush}"
-                    BorderThickness="{TemplateBinding BorderThickness}"
-                    CornerRadius="5"
-                    Padding="{TemplateBinding Padding}">
-                <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
-            </Border>
-            <ControlTemplate.Triggers>
-                <Trigger Property="IsMouseOver" Value="True">
-                    <Setter TargetName="border" Property="Opacity" Value="0.85"/>
-                </Trigger>
-                <Trigger Property="IsPressed" Value="True">
-                    <Setter TargetName="border" Property="Opacity" Value="0.7"/>
-                </Trigger>
-                <Trigger Property="IsEnabled" Value="False">
-                    <Setter TargetName="border" Property="Opacity" Value="0.45"/>
-                </Trigger>
-            </ControlTemplate.Triggers>
-        </ControlTemplate>
-
-        <Style x:Key="PrimaryBtn" TargetType="Button">
-            <Setter Property="Template"  Value="{StaticResource RoundedButtonTemplate}"/>
+    <Window.Styles>
+        <Style Selector="Button.primary, Button.secondary, Button.browse">
             <Setter Property="Foreground" Value="White"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="VerticalAlignment" Value="Center"/>
+            <Setter Property="Template">
+                <ControlTemplate>
+                    <ContentPresenter x:Name="Body"
+                                      Background="{TemplateBinding Background}"
+                                      CornerRadius="5"
+                                      Padding="{TemplateBinding Padding}"
+                                      Foreground="{TemplateBinding Foreground}"
+                                      Content="{TemplateBinding Content}"
+                                      ContentTemplate="{TemplateBinding ContentTemplate}"
+                                      HorizontalContentAlignment="Center"
+                                      VerticalContentAlignment="Center"/>
+                </ControlTemplate>
+            </Setter>
+        </Style>
+        <Style Selector="Button.primary">
             <Setter Property="FontWeight" Value="SemiBold"/>
-            <Setter Property="FontSize"   Value="13"/>
-            <Setter Property="Padding"    Value="16,7"/>
-            <Setter Property="Cursor"     Value="Hand"/>
-            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="FontSize" Value="13"/>
+            <Setter Property="Padding" Value="16,7"/>
         </Style>
-
-        <Style x:Key="SecondaryBtn" TargetType="Button">
-            <Setter Property="Template"  Value="{StaticResource RoundedButtonTemplate}"/>
+        <Style Selector="Button.secondary">
             <Setter Property="Background" Value="#6B7280"/>
-            <Setter Property="Foreground" Value="White"/>
-            <Setter Property="FontSize"   Value="12"/>
-            <Setter Property="Padding"    Value="12,6"/>
-            <Setter Property="Cursor"     Value="Hand"/>
-            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="FontSize" Value="12"/>
+            <Setter Property="Padding" Value="12,6"/>
         </Style>
-
-        <Style x:Key="BrowseBtn" TargetType="Button">
-            <Setter Property="Template"  Value="{StaticResource RoundedButtonTemplate}"/>
+        <Style Selector="Button.browse">
             <Setter Property="Background" Value="#475569"/>
-            <Setter Property="Foreground" Value="White"/>
-            <Setter Property="FontSize"   Value="12"/>
-            <Setter Property="Padding"    Value="10,5"/>
-            <Setter Property="Cursor"     Value="Hand"/>
-            <Setter Property="BorderThickness" Value="0"/>
-            <Setter Property="Margin"     Value="6,0,0,0"/>
+            <Setter Property="FontSize" Value="12"/>
+            <Setter Property="Padding" Value="10,6"/>
+            <Setter Property="Margin" Value="6,0,0,0"/>
+        </Style>
+        <Style Selector="Button.primary:pointerover, Button.secondary:pointerover, Button.browse:pointerover">
+            <Setter Property="Opacity" Value="0.85"/>
+        </Style>
+        <Style Selector="Button.primary:pressed, Button.secondary:pressed, Button.browse:pressed">
+            <Setter Property="Opacity" Value="0.7"/>
+        </Style>
+        <Style Selector="Button.primary:disabled, Button.secondary:disabled, Button.browse:disabled">
+            <Setter Property="Opacity" Value="0.45"/>
         </Style>
 
-        <Style TargetType="TextBox">
-            <Setter Property="Padding"          Value="8,5"/>
-            <Setter Property="BorderBrush"      Value="#CBD5E1"/>
-            <Setter Property="BorderThickness"  Value="1"/>
+        <Style Selector="TextBox">
+            <Setter Property="Padding" Value="8,5"/>
+            <Setter Property="MinHeight" Value="30"/>
+            <Setter Property="FontSize" Value="13"/>
             <Setter Property="VerticalContentAlignment" Value="Center"/>
         </Style>
-
-        <Style x:Key="FieldLabel" TargetType="TextBlock">
-            <Setter Property="Width"            Value="100"/>
-            <Setter Property="FontWeight"       Value="SemiBold"/>
-            <Setter Property="Foreground"       Value="#334155"/>
-            <Setter Property="VerticalAlignment" Value="Center"/>
-            <Setter Property="TextAlignment"    Value="Right"/>
-            <Setter Property="Margin"           Value="0,0,8,0"/>
+        <Style Selector="CheckBox">
+            <Setter Property="FontSize" Value="13"/>
+            <Setter Property="MinHeight" Value="24"/>
+        </Style>
+        <Style Selector="CalendarDatePicker">
+            <Setter Property="FontSize" Value="12"/>
+            <Setter Property="MinHeight" Value="30"/>
+            <Setter Property="HorizontalAlignment" Value="Stretch"/>
         </Style>
 
-        <Style x:Key="StatusBar" TargetType="Border">
-            <Setter Property="Background"   Value="#F1F5F9"/>
-            <Setter Property="Padding"      Value="10,5"/>
-            <Setter Property="Margin"       Value="0,4,0,0"/>
+        <Style Selector="TextBlock.label">
+            <Setter Property="Width" Value="100"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="Foreground" Value="#334155"/>
+            <Setter Property="VerticalAlignment" Value="Center"/>
+            <Setter Property="TextAlignment" Value="Right"/>
+            <Setter Property="Margin" Value="0,0,8,0"/>
+        </Style>
+        <Style Selector="Border.status">
+            <Setter Property="Background" Value="#F1F5F9"/>
+            <Setter Property="Padding" Value="10,5"/>
+            <Setter Property="Margin" Value="0,4,0,0"/>
             <Setter Property="CornerRadius" Value="4"/>
         </Style>
 
-        <!-- Compare row colours via DataTrigger on DataGridRow -->
-        <Style x:Key="CompareRowStyle" TargetType="DataGridRow">
-            <Setter Property="ToolTip" Value="{Binding TooltipText}"/>
-            <Style.Triggers>
-                <DataTrigger Binding="{Binding Status}" Value="Different">
-                    <Setter Property="Background" Value="#FEF9C3"/>
-                </DataTrigger>
-                <DataTrigger Binding="{Binding Status}" Value="Only in Left">
-                    <Setter Property="Background" Value="#DBEAFE"/>
-                </DataTrigger>
-                <DataTrigger Binding="{Binding Status}" Value="Only in Right">
-                    <Setter Property="Background" Value="#FCE7F3"/>
-                </DataTrigger>
-                <DataTrigger Binding="{Binding Status}" Value="Identical">
-                    <Setter Property="Background" Value="#DCFCE7"/>
-                </DataTrigger>
-            </Style.Triggers>
+        <Style Selector="DataGrid">
+            <Setter Property="FontSize" Value="12"/>
+            <Setter Property="RowHeight" Value="26"/>
         </Style>
-
-    </Window.Resources>
+        <Style Selector="DataGridCell">
+            <Setter Property="FontSize" Value="12"/>
+            <Setter Property="MinHeight" Value="26"/>
+        </Style>
+        <Style Selector="DataGridColumnHeader">
+            <Setter Property="FontSize" Value="12"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+        </Style>
+        <Style Selector="DataGridCell.right TextBlock">
+            <Setter Property="HorizontalAlignment" Value="Right"/>
+        </Style>
+    </Window.Styles>
 
     <Grid>
         <Grid.RowDefinitions>
@@ -120,7 +115,7 @@
                 <StackPanel VerticalAlignment="Center">
                     <TextBlock Text="File System Tool"
                                FontSize="18" FontWeight="Bold" Foreground="White"/>
-                    <TextBlock Text="Search inside files  ·  Compare folder trees  ·  Copy files with filters"
+                    <TextBlock Text="Search inside files  ·  Compare folder trees  ·  Copy files with filters  ·  Keep folders in sync"
                                FontSize="11" Foreground="#94A3B8"/>
                 </StackPanel>
             </StackPanel>
@@ -152,15 +147,13 @@
                             <ColumnDefinition Width="*"/>
                             <ColumnDefinition Width="Auto"/>
                         </Grid.ColumnDefinitions>
-                        <TextBlock Style="{StaticResource FieldLabel}" Text="Folder:"/>
+                        <TextBlock Classes="label" Text="Folder:"/>
                         <TextBox x:Name="SearchFolderPath" Grid.Column="1"
-                                 AllowDrop="True"
-                                 PreviewDragOver="FolderPath_PreviewDragOver"
-                                 Drop="SearchFolderPath_Drop"
+                                 DragDrop.AllowDrop="True"
                                  KeyDown="SearchFolderPath_KeyDown"
-                                 ToolTip="You can also drag-and-drop a folder here"/>
+                                 ToolTip.Tip="You can also drag-and-drop a folder here"/>
                         <Button Grid.Column="2" Content="Browse…"
-                                Style="{StaticResource BrowseBtn}"
+                                Classes="browse"
                                 Click="BrowseSearchFolder_Click"/>
                     </Grid>
 
@@ -171,7 +164,7 @@
                             <ColumnDefinition Width="*"/>
                             <ColumnDefinition Width="Auto"/>
                         </Grid.ColumnDefinitions>
-                        <TextBlock Style="{StaticResource FieldLabel}" Text="Search Text:"/>
+                        <TextBlock Classes="label" Text="Search Text:"/>
                         <TextBox x:Name="SearchKeyword" Grid.Column="1"
                                  KeyDown="SearchKeyword_KeyDown"/>
                         <StackPanel Grid.Column="2" Orientation="Horizontal"
@@ -189,9 +182,9 @@
                             <ColumnDefinition Width="220"/>
                             <ColumnDefinition Width="*"/>
                         </Grid.ColumnDefinitions>
-                        <TextBlock Style="{StaticResource FieldLabel}" Text="File Types:"/>
+                        <TextBlock Classes="label" Text="File Types:"/>
                         <TextBox x:Name="FileExtensionsBox" Grid.Column="1" Text="*.*"
-                                 ToolTip="Comma-separated patterns, e.g. *.cs,*.txt,*.xml. Use *.* for all."/>
+                                 ToolTip.Tip="Comma-separated patterns, e.g. *.cs,*.txt,*.xml. Use *.* for all."/>
                         <TextBlock Grid.Column="2" VerticalAlignment="Center" Margin="8,0"
                                    Foreground="#9CA3AF" FontSize="11"
                                    Text="e.g.  *.cs,*.txt,*.xml   (use *.* for all files)"/>
@@ -208,58 +201,50 @@
                         </Grid.ColumnDefinitions>
                         <Button x:Name="SearchButton" Grid.Column="0"
                                 Content="&#128269;  Search"
-                                Style="{StaticResource PrimaryBtn}"
+                                Classes="primary"
                                 Background="#16A34A"
                                 Click="Search_Click"/>
                         <Button x:Name="CancelSearchButton" Grid.Column="1"
                                 Content="Cancel" IsEnabled="False"
-                                Style="{StaticResource SecondaryBtn}"
+                                Classes="secondary"
                                 Margin="8,0,0,0"
                                 Click="CancelSearch_Click"/>
                         <ProgressBar x:Name="SearchProgress" Grid.Column="2"
                                      Width="110" Height="16" IsIndeterminate="True"
-                                     Visibility="Collapsed" Margin="12,0,0,0"/>
+                                     IsVisible="False" Margin="12,0,0,0"/>
                         <TextBlock x:Name="SearchLiveCount" Grid.Column="3"
                                    VerticalAlignment="Center" Margin="12,0,0,0"
                                    Foreground="#64748B" FontSize="11"/>
                         <Button Grid.Column="4" Content="Clear Results"
-                                Style="{StaticResource SecondaryBtn}"
+                                Classes="secondary"
                                 Background="#DC2626"
                                 Click="ClearSearchResults_Click"/>
                     </Grid>
 
                     <!-- Results DataGrid -->
                     <DataGrid x:Name="SearchResultsGrid" Grid.Row="4"
+                              LoadingRow="StripedRow_Loading"
                               AutoGenerateColumns="False" IsReadOnly="True"
                               CanUserSortColumns="True" CanUserResizeColumns="True"
                               GridLinesVisibility="Horizontal"
                               HeadersVisibility="Column"
                               SelectionMode="Single"
-                              AlternatingRowBackground="#F1F5F9"
                               BorderBrush="#E2E8F0" BorderThickness="1"
-                              PreviewMouseRightButtonDown="DataGrid_PreviewMouseRightButtonDown"
-                              MouseDoubleClick="SearchResultsGrid_MouseDoubleClick">
+                              DoubleTapped="SearchResultsGrid_MouseDoubleClick">
                         <DataGrid.Columns>
                             <DataGridTextColumn Header="Relative Path"
                                                Binding="{Binding RelativePath}"
                                                Width="3*"/>
                             <DataGridTextColumn Header="Line #"
                                                Binding="{Binding LineNumber}"
-                                               Width="65">
-                                <DataGridTextColumn.ElementStyle>
-                                    <Style TargetType="TextBlock">
-                                        <Setter Property="HorizontalAlignment" Value="Right"/>
-                                        <Setter Property="Padding" Value="4,0"/>
-                                    </Style>
-                                </DataGridTextColumn.ElementStyle>
-                            </DataGridTextColumn>
+                                               Width="76" CellStyleClasses="right"/>
                             <DataGridTextColumn Header="Matched Line"
                                                Binding="{Binding LineContent}"
                                                Width="5*"/>
                         </DataGrid.Columns>
                         <DataGrid.ContextMenu>
                             <ContextMenu>
-                                <MenuItem Header="Reveal in Explorer"
+                                <MenuItem Header="{x:Static svc:Shell.RevealLabel}"
                                           Click="RevealFile_Click"/>
                                 <MenuItem Header="Open File"
                                           Click="OpenFile_Click"/>
@@ -273,7 +258,7 @@
                     </DataGrid>
 
                     <!-- Status -->
-                    <Border Grid.Row="5" Style="{StaticResource StatusBar}">
+                    <Border Grid.Row="5" Classes="status">
                         <TextBlock x:Name="SearchStatusText"
                                    Text="Ready — select a folder, enter a keyword, then click Search."
                                    Foreground="#64748B" FontSize="11"/>
@@ -307,14 +292,12 @@
                             <ColumnDefinition Width="*"/>
                             <ColumnDefinition Width="Auto"/>
                         </Grid.ColumnDefinitions>
-                        <TextBlock Style="{StaticResource FieldLabel}" Text="Left Folder:"/>
+                        <TextBlock Classes="label" Text="Left Folder:"/>
                         <TextBox x:Name="LeftFolderPath" Grid.Column="1"
-                                 AllowDrop="True"
-                                 PreviewDragOver="FolderPath_PreviewDragOver"
-                                 Drop="LeftFolderPath_Drop"
-                                 ToolTip="You can also drag-and-drop a folder here"/>
+                                 DragDrop.AllowDrop="True"
+                                 ToolTip.Tip="You can also drag-and-drop a folder here"/>
                         <Button Grid.Column="2" Content="Browse…"
-                                Style="{StaticResource BrowseBtn}"
+                                Classes="browse"
                                 Click="BrowseLeftFolder_Click"/>
                     </Grid>
 
@@ -325,14 +308,12 @@
                             <ColumnDefinition Width="*"/>
                             <ColumnDefinition Width="Auto"/>
                         </Grid.ColumnDefinitions>
-                        <TextBlock Style="{StaticResource FieldLabel}" Text="Right Folder:"/>
+                        <TextBlock Classes="label" Text="Right Folder:"/>
                         <TextBox x:Name="RightFolderPath" Grid.Column="1"
-                                 AllowDrop="True"
-                                 PreviewDragOver="FolderPath_PreviewDragOver"
-                                 Drop="RightFolderPath_Drop"
-                                 ToolTip="You can also drag-and-drop a folder here"/>
+                                 DragDrop.AllowDrop="True"
+                                 ToolTip.Tip="You can also drag-and-drop a folder here"/>
                         <Button Grid.Column="2" Content="Browse…"
-                                Style="{StaticResource BrowseBtn}"
+                                Classes="browse"
                                 Click="BrowseRightFolder_Click"/>
                     </Grid>
 
@@ -357,44 +338,43 @@
                         </Grid.ColumnDefinitions>
                         <Button x:Name="CompareButton" Grid.Column="0"
                                 Content="&#9878;  Compare Folders"
-                                Style="{StaticResource PrimaryBtn}"
+                                Classes="primary"
                                 Background="#2563EB"
                                 Click="Compare_Click"/>
                         <Button x:Name="CancelCompareButton" Grid.Column="1"
                                 Content="Cancel" IsEnabled="False"
-                                Style="{StaticResource SecondaryBtn}"
+                                Classes="secondary"
                                 Margin="8,0,0,0"
                                 Click="CancelCompare_Click"/>
                         <ProgressBar x:Name="CompareProgress" Grid.Column="2"
                                      Width="110" Height="16" IsIndeterminate="True"
-                                     Visibility="Collapsed" Margin="12,0,0,0"/>
+                                     IsVisible="False" Margin="12,0,0,0"/>
                         <Button Grid.Column="4" Content="Clear Results"
-                                Style="{StaticResource SecondaryBtn}"
+                                Classes="secondary"
                                 Background="#DC2626"
                                 Click="ClearCompareResults_Click"/>
                     </Grid>
 
                     <!-- Sync bar -->
-                    <StackPanel Grid.Row="4" Orientation="Horizontal" Margin="0,0,0,6"
-                                ToolTipService.ShowOnDisabled="True">
+                    <StackPanel Grid.Row="4" Orientation="Horizontal" Margin="0,0,0,6">
                         <TextBlock Text="Sync:" FontWeight="SemiBold"
                                    VerticalAlignment="Center" Foreground="#374151"
                                    Margin="0,0,10,0"/>
                         <Button x:Name="SyncLeftToRightButton"
                                 Content="Sync  L → R"
-                                Style="{StaticResource SecondaryBtn}"
+                                Classes="secondary"
                                 Background="#0F766E"
                                 Margin="0,0,8,0"
                                 IsEnabled="False"
                                 Click="SyncLeftToRight_Click"
-                                ToolTip="Copies 'Only in Left' and 'Different' files to the Right folder (never deletes)"/>
+                                ToolTip.Tip="Copies 'Only in Left' and 'Different' files to the Right folder (never deletes)"/>
                         <Button x:Name="SyncRightToLeftButton"
                                 Content="Sync  R → L"
-                                Style="{StaticResource SecondaryBtn}"
+                                Classes="secondary"
                                 Background="#7C3AED"
                                 IsEnabled="False"
                                 Click="SyncRightToLeft_Click"
-                                ToolTip="Copies 'Only in Right' and 'Different' files to the Left folder (never deletes)"/>
+                                ToolTip.Tip="Copies 'Only in Right' and 'Different' files to the Left folder (never deletes)"/>
                         <TextBlock Text="— syncs non-identical files; never deletes"
                                    VerticalAlignment="Center" Margin="12,0,0,0"
                                    Foreground="#9CA3AF" FontSize="11"/>
@@ -431,24 +411,16 @@
                               HeadersVisibility="Column"
                               SelectionMode="Single"
                               BorderBrush="#E2E8F0" BorderThickness="1"
-                              RowStyle="{StaticResource CompareRowStyle}"
-                              ToolTipService.ShowDuration="20000"
+                              LoadingRow="CompareRow_Loading"
                               ScrollViewer.HorizontalScrollBarVisibility="Auto"
-                              PreviewMouseRightButtonDown="DataGrid_PreviewMouseRightButtonDown"
-                              MouseDoubleClick="CompareResultsGrid_MouseDoubleClick">
+                              DoubleTapped="CompareResultsGrid_MouseDoubleClick">
                         <DataGrid.Columns>
                             <DataGridTextColumn Header="Relative Path"
                                                Binding="{Binding RelativePath}"
                                                Width="4*"/>
                             <DataGridTextColumn Header="Status"
                                                Binding="{Binding Status}"
-                                               Width="120">
-                                <DataGridTextColumn.ElementStyle>
-                                    <Style TargetType="TextBlock">
-                                        <Setter Property="FontWeight" Value="SemiBold"/>
-                                    </Style>
-                                </DataGridTextColumn.ElementStyle>
-                            </DataGridTextColumn>
+                                               Width="120" FontWeight="SemiBold"/>
                             <DataGridTextColumn Header="Left Modified"
                                                Binding="{Binding LeftModifiedDisplay}"
                                                Width="140"/>
@@ -457,14 +429,7 @@
                                                Width="140"/>
                             <DataGridTextColumn Header="Newer"
                                                Binding="{Binding NewerSide}"
-                                               Width="72">
-                                <DataGridTextColumn.ElementStyle>
-                                    <Style TargetType="TextBlock">
-                                        <Setter Property="FontWeight" Value="SemiBold"/>
-                                        <Setter Property="Foreground" Value="#0F766E"/>
-                                    </Style>
-                                </DataGridTextColumn.ElementStyle>
-                            </DataGridTextColumn>
+                                               Width="84" FontWeight="SemiBold" Foreground="#0F766E"/>
                             <DataGridTextColumn Header="Left Path"
                                                Binding="{Binding LeftPath}"
                                                Width="2*"/>
@@ -474,9 +439,9 @@
                         </DataGrid.Columns>
                         <DataGrid.ContextMenu>
                             <ContextMenu>
-                                <MenuItem Header="Reveal Left File in Explorer"
+                                <MenuItem Header="Reveal Left File"
                                           Click="RevealLeftFile_Click"/>
-                                <MenuItem Header="Reveal Right File in Explorer"
+                                <MenuItem Header="Reveal Right File"
                                           Click="RevealRightFile_Click"/>
                                 <Separator/>
                                 <MenuItem Header="Copy File  L → R  (overwrite Right)"
@@ -491,7 +456,7 @@
                     </DataGrid>
 
                     <!-- Status -->
-                    <Border Grid.Row="7" Style="{StaticResource StatusBar}">
+                    <Border Grid.Row="7" Classes="status">
                         <TextBlock x:Name="CompareStatusText"
                                    Text="Ready — select two folders to compare."
                                    Foreground="#64748B" FontSize="11"/>
@@ -524,14 +489,12 @@
                             <ColumnDefinition Width="*"/>
                             <ColumnDefinition Width="Auto"/>
                         </Grid.ColumnDefinitions>
-                        <TextBlock Style="{StaticResource FieldLabel}" Text="Source Folder:"/>
+                        <TextBlock Classes="label" Text="Source Folder:"/>
                         <TextBox x:Name="CopySourcePath" Grid.Column="1"
-                                 AllowDrop="True"
-                                 PreviewDragOver="FolderPath_PreviewDragOver"
-                                 Drop="CopySourcePath_Drop"
-                                 ToolTip="You can also drag-and-drop a folder here"/>
+                                 DragDrop.AllowDrop="True"
+                                 ToolTip.Tip="You can also drag-and-drop a folder here"/>
                         <Button Grid.Column="2" Content="Browse…"
-                                Style="{StaticResource BrowseBtn}"
+                                Classes="browse"
                                 Click="BrowseCopySource_Click"/>
                     </Grid>
 
@@ -542,14 +505,12 @@
                             <ColumnDefinition Width="*"/>
                             <ColumnDefinition Width="Auto"/>
                         </Grid.ColumnDefinitions>
-                        <TextBlock Style="{StaticResource FieldLabel}" Text="Dest Folder:"/>
+                        <TextBlock Classes="label" Text="Dest Folder:"/>
                         <TextBox x:Name="CopyDestPath" Grid.Column="1"
-                                 AllowDrop="True"
-                                 PreviewDragOver="FolderPath_PreviewDragOver"
-                                 Drop="CopyDestPath_Drop"
-                                 ToolTip="You can also drag-and-drop a folder here"/>
+                                 DragDrop.AllowDrop="True"
+                                 ToolTip.Tip="You can also drag-and-drop a folder here"/>
                         <Button Grid.Column="2" Content="Browse…"
-                                Style="{StaticResource BrowseBtn}"
+                                Classes="browse"
                                 Click="BrowseCopyDest_Click"/>
                     </Grid>
 
@@ -583,7 +544,7 @@
                                            TextAlignment="Right" Margin="0,0,8,0"
                                            VerticalAlignment="Center"/>
                                 <TextBox Grid.Column="1" x:Name="CopyFileTypesBox" Text="*.*"
-                                         ToolTip="Comma-separated patterns, e.g. *.pdf,*.docx — use *.* for all files"/>
+                                         ToolTip.Tip="Comma-separated patterns, e.g. *.pdf,*.docx — use *.* for all files"/>
                                 <CheckBox Grid.Column="3" x:Name="CopySubdirsCheck"
                                           Content="Include Subdirectories"
                                           IsChecked="True" VerticalAlignment="Center"/>
@@ -606,7 +567,7 @@
                                            TextAlignment="Right" Margin="0,0,8,0"
                                            VerticalAlignment="Center"/>
                                 <TextBox Grid.Column="1" x:Name="CopyMinSizeBox"
-                                         ToolTip="Minimum file size in KB (leave blank for no minimum)"/>
+                                         ToolTip.Tip="Minimum file size in KB (leave blank for no minimum)"/>
                                 <TextBlock Grid.Column="2" Text="KB" VerticalAlignment="Center"
                                            Margin="4,0,0,0" Foreground="#64748B"/>
                                 <TextBlock Grid.Column="4" Text="Max Size:"
@@ -614,7 +575,7 @@
                                            TextAlignment="Right" Margin="0,0,8,0"
                                            VerticalAlignment="Center"/>
                                 <TextBox Grid.Column="5" x:Name="CopyMaxSizeBox"
-                                         ToolTip="Maximum file size in KB (leave blank for no maximum)"/>
+                                         ToolTip.Tip="Maximum file size in KB (leave blank for no maximum)"/>
                                 <TextBlock Grid.Column="6" Text="KB" VerticalAlignment="Center"
                                            Margin="4,0,0,0" Foreground="#64748B"/>
                             </Grid>
@@ -632,12 +593,12 @@
                                            FontWeight="SemiBold" Foreground="#334155"
                                            TextAlignment="Right" Margin="0,0,8,0"
                                            VerticalAlignment="Center"/>
-                                <DatePicker Grid.Column="1" x:Name="CopyModifiedFrom"
-                                            ToolTip="Modified on or after this date (leave blank for any)"/>
+                                <CalendarDatePicker Grid.Column="1" x:Name="CopyModifiedFrom"
+                                            ToolTip.Tip="Modified on or after this date (leave blank for any)"/>
                                 <TextBlock Grid.Column="2" Text="to" VerticalAlignment="Center"
                                            Margin="8,0" Foreground="#64748B"/>
-                                <DatePicker Grid.Column="3" x:Name="CopyModifiedTo"
-                                            ToolTip="Modified on or before this date (leave blank for any)"/>
+                                <CalendarDatePicker Grid.Column="3" x:Name="CopyModifiedTo"
+                                            ToolTip.Tip="Modified on or before this date (leave blank for any)"/>
                             </Grid>
 
                             <!-- Created date range -->
@@ -653,12 +614,12 @@
                                            FontWeight="SemiBold" Foreground="#334155"
                                            TextAlignment="Right" Margin="0,0,8,0"
                                            VerticalAlignment="Center"/>
-                                <DatePicker Grid.Column="1" x:Name="CopyCreatedFrom"
-                                            ToolTip="Created on or after this date (leave blank for any)"/>
+                                <CalendarDatePicker Grid.Column="1" x:Name="CopyCreatedFrom"
+                                            ToolTip.Tip="Created on or after this date (leave blank for any)"/>
                                 <TextBlock Grid.Column="2" Text="to" VerticalAlignment="Center"
                                            Margin="8,0" Foreground="#64748B"/>
-                                <DatePicker Grid.Column="3" x:Name="CopyCreatedTo"
-                                            ToolTip="Created on or before this date (leave blank for any)"/>
+                                <CalendarDatePicker Grid.Column="3" x:Name="CopyCreatedTo"
+                                            ToolTip.Tip="Created on or before this date (leave blank for any)"/>
                             </Grid>
                         </Grid>
                     </Border>
@@ -674,40 +635,44 @@
                         </Grid.ColumnDefinitions>
                         <Button x:Name="FindCopyFilesButton" Grid.Column="0"
                                 Content="&#128270;  Find Files"
-                                Style="{StaticResource PrimaryBtn}"
+                                Classes="primary"
                                 Background="#7C3AED"
                                 Click="FindCopyFiles_Click"/>
                         <Button x:Name="CancelFindButton" Grid.Column="1"
                                 Content="Cancel" IsEnabled="False"
-                                Style="{StaticResource SecondaryBtn}"
+                                Classes="secondary"
                                 Margin="8,0,0,0"
                                 Click="CancelFind_Click"/>
                         <ProgressBar x:Name="FindProgress" Grid.Column="2"
                                      Width="110" Height="16" IsIndeterminate="True"
-                                     Visibility="Collapsed" Margin="12,0,0,0"/>
+                                     IsVisible="False" Margin="12,0,0,0"/>
                         <TextBlock x:Name="FindLiveCount" Grid.Column="3"
                                    VerticalAlignment="Center" Margin="12,0,0,0"
                                    Foreground="#64748B" FontSize="11"/>
                         <Button Grid.Column="4" Content="Clear Results"
-                                Style="{StaticResource SecondaryBtn}"
+                                Classes="secondary"
                                 Background="#DC2626"
                                 Click="ClearCopyResults_Click"/>
                     </Grid>
 
                     <!-- Results DataGrid -->
                     <DataGrid x:Name="CopyFilesGrid" Grid.Row="4"
+                              LoadingRow="StripedRow_Loading"
                               AutoGenerateColumns="False"
                               CanUserSortColumns="True" CanUserResizeColumns="True"
                               GridLinesVisibility="Horizontal"
                               HeadersVisibility="Column"
                               SelectionMode="Extended"
-                              AlternatingRowBackground="#F1F5F9"
                               BorderBrush="#E2E8F0" BorderThickness="1"
                               ScrollViewer.HorizontalScrollBarVisibility="Auto">
                         <DataGrid.Columns>
-                            <DataGridCheckBoxColumn Header="&#10003;"
-                                                    Binding="{Binding IsSelected, UpdateSourceTrigger=PropertyChanged}"
-                                                    Width="40"/>
+                            <DataGridTemplateColumn Header="&#10003;" Width="44">
+                                <DataGridTemplateColumn.CellTemplate>
+                                    <DataTemplate>
+                                        <CheckBox IsChecked="{Binding IsSelected}" HorizontalAlignment="Center"/>
+                                    </DataTemplate>
+                                </DataGridTemplateColumn.CellTemplate>
+                            </DataGridTemplateColumn>
                             <DataGridTextColumn Header="File Name"
                                                Binding="{Binding FileName}"
                                                Width="2*" IsReadOnly="True"/>
@@ -716,14 +681,7 @@
                                                Width="3*" IsReadOnly="True"/>
                             <DataGridTextColumn Header="Size"
                                                Binding="{Binding SizeDisplay}"
-                                               Width="90" IsReadOnly="True">
-                                <DataGridTextColumn.ElementStyle>
-                                    <Style TargetType="TextBlock">
-                                        <Setter Property="HorizontalAlignment" Value="Right"/>
-                                        <Setter Property="Padding" Value="4,0"/>
-                                    </Style>
-                                </DataGridTextColumn.ElementStyle>
-                            </DataGridTextColumn>
+                                               Width="90" IsReadOnly="True" CellStyleClasses="right"/>
                             <DataGridTextColumn Header="Modified"
                                                Binding="{Binding ModifiedDisplay}"
                                                Width="140" IsReadOnly="True"/>
@@ -742,28 +700,33 @@
                             <ColumnDefinition Width="Auto"/>
                         </Grid.ColumnDefinitions>
                         <Button Grid.Column="0" Content="Select All"
-                                Style="{StaticResource SecondaryBtn}"
+                                Classes="secondary"
                                 Click="CopySelectAll_Click"/>
                         <Button Grid.Column="1" Content="Deselect All"
-                                Style="{StaticResource SecondaryBtn}"
+                                Classes="secondary"
                                 Margin="8,0,0,0"
                                 Click="CopyDeselectAll_Click"/>
                         <Button Grid.Column="3" x:Name="CopyFilesButton"
                                 Content="&#128203;  Copy Selected"
-                                Style="{StaticResource PrimaryBtn}"
+                                Classes="primary"
                                 Background="#0F766E"
                                 IsEnabled="False"
                                 Click="CopyFiles_Click"/>
                     </Grid>
 
                     <!-- Status -->
-                    <Border Grid.Row="6" Style="{StaticResource StatusBar}">
+                    <Border Grid.Row="6" Classes="status">
                         <TextBlock x:Name="CopyStatusText"
                                    Text="Ready — set source/destination folders and filters, then click Find Files."
                                    Foreground="#64748B" FontSize="11"/>
                     </Border>
 
                 </Grid>
+            </TabItem>
+
+            <TabItem FontSize="13" Padding="12,4">
+                <TabItem.Header>&#128260; Auto Sync</TabItem.Header>
+                <local:SyncTab x:Name="SyncTabView"/>
             </TabItem>
 
         </TabControl>

@@ -2,18 +2,29 @@
 
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
-    <TargetFramework>net8.0-windows</TargetFramework>
-    <UseWPF>true</UseWPF>
+    <TargetFramework>net8.0</TargetFramework>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <AssemblyName>FileSystemTool</AssemblyName>
     <RootNamespace>FileSystemTool</RootNamespace>
+    <Version>1.1.0</Version>
     <ApplicationIcon />
+    <AvaloniaUseCompiledBindingsByDefault>false</AvaloniaUseCompiledBindingsByDefault>
+    <DefaultItemExcludes>$(DefaultItemExcludes);tests/**;publish/**</DefaultItemExcludes>
   </PropertyGroup>
 
   <ItemGroup>
-    <!-- Embed icon as a compiled resource so it works in single-file publish -->
-    <Resource Include="icon.png"/>
+    <PackageReference Include="Avalonia" Version="11.3.13" />
+    <PackageReference Include="Avalonia.Desktop" Version="11.3.13" />
+    <PackageReference Include="Avalonia.Themes.Fluent" Version="11.3.13" />
+    <PackageReference Include="Avalonia.Fonts.Inter" Version="11.3.13" />
+    <PackageReference Include="Avalonia.Controls.DataGrid" Version="11.3.13" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Embedded so it works in single-file publish -->
+    <AvaloniaResource Include="icon.png" />
+    <InternalsVisibleTo Include="FileSystemTool.Tests" />
   </ItemGroup>
 
 </Project>

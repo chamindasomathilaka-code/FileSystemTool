@@ -4,7 +4,7 @@
 ;           Output:  installer\Output\FileSystemToolSetup.exe
 
 #define AppName       "File System Tool"
-#define AppVersion    "1.0.0"
+#define AppVersion    "1.1.0"
 #define AppPublisher  "CEYSS"
 #define AppURL        "https://github.com/CEYSS/FileSystemTool"
 #define AppExeName    "FileSystemTool.exe"
