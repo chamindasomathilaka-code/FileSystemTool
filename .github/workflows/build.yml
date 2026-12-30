@@ -1,0 +1,102 @@
+name: Build
+
+on:
+  push:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  AVALONIA_TELEMETRY_OPTOUT: 1
+  DOTNET_CLI_TELEMETRY_OPTOUT: 1
+
+jobs:
+  mac:
+    runs-on: macos-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+
+      - name: Share a folder over SMB for the sync test
+        run: |
+          mkdir -p "$HOME/fst-share" "$HOME/fst-mount"
+          sudo sysadminctl -addUser fsttest -password "Fst-Test-1" -home /tmp/fsttest
+          sudo sharing -a "$HOME/fst-share" -S fstshare -n fstshare
+          sudo pwpolicy -u fsttest -sethashtypes SMB-NT on
+          sudo dscl . -passwd /Users/fsttest "Fst-Test-1"
+          sudo chmod +a "fsttest allow list,search,add_file,add_subdirectory,delete_child,delete,read,write,append,readattr,writeattr,readextattr,writeextattr,readsecurity,writesecurity,file_inherit,directory_inherit" "$HOME/fst-share"
+          chmod o+x "$HOME"
+          sudo launchctl enable system/com.apple.smbd
+          sudo launchctl bootstrap system /System/Library/LaunchDaemons/com.apple.smbd.plist || true
+          sleep 3
+          mount_smbfs "//fsttest:Fst-Test-1@localhost/fstshare" "$HOME/fst-mount"
+          mount | grep smbfs
+          echo "FST_TEST_SHARE=smb://fsttest@localhost/fstshare" >> "$GITHUB_ENV"
+          echo "FST_TEST_SHARE_FOLDER=$HOME/fst-share" >> "$GITHUB_ENV"
+
+      - run: dotnet test tests/FileSystemTool.Tests
+
+      - run: packaging/build-mac.sh
+
+      - name: Check that the app starts and stays open
+        run: |
+          open "dist/$(uname -m | sed s/x86_64/x64/)/File System Tool.app"
+          sleep 10
+          pgrep -lf "File System Tool.app/Contents/MacOS/FileSystemTool"
+          test ! -e "$HOME/Library/Application Support/FileSystemTool/error.log"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: FileSystemTool-mac-arm64
+          path: dist/FileSystemTool-mac-arm64.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: FileSystemTool-mac-x64
+          path: dist/FileSystemTool-mac-x64.zip
+
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+
+      - name: Share a folder over SMB for the sync test
+        run: |
+          $folder = Join-Path $env:RUNNER_TEMP 'fst-share'
+          New-Item -ItemType Directory $folder | Out-Null
+          New-SmbShare -Name fstshare -Path $folder -FullAccess "$env:COMPUTERNAME\$env:USERNAME"
+          "FST_TEST_SHARE=\\localhost\fstshare" >> $env:GITHUB_ENV
+          "FST_TEST_SHARE_FOLDER=$folder" >> $env:GITHUB_ENV
+
+      - run: dotnet test tests/FileSystemTool.Tests
+
+      - name: Publish
+        run: >
+          dotnet publish FileSystemTool.csproj -c Release -r win-x64 --self-contained true
+          -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -o publish
+
+      - name: Check that the app starts and stays open
+        run: |
+          $app = Start-Process publish\FileSystemTool.exe -PassThru
+          Start-Sleep 10
+          if ($app.HasExited) { throw "The app exited with code $($app.ExitCode)" }
+          Stop-Process $app
+
+      - name: Installer
+        run: |
+          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          if (-not (Test-Path $iscc)) { choco install innosetup --no-progress -y }
+          & $iscc installer\FileSystemTool.iss
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: FileSystemToolSetup
+          path: installer/Output/FileSystemToolSetup.exe
